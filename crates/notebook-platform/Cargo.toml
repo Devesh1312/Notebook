@@ -1,0 +1,23 @@
+[package]
+name = "notebook-platform"
+description = "OS adapters: known folders, settings file, file-name safety, logging setup."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+notebook-domain.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+tracing-appender.workspace = true
+dirs.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+proptest.workspace = true
+
+[lints]
+workspace = true

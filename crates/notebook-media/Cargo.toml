@@ -1,0 +1,15 @@
+[package]
+name = "notebook-media"
+description = "Image adapter: magic-byte sniffing, bounded decoding, display renditions."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+notebook-app.workspace = true
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "webp", "bmp", "rayon"] }
+infer = "0.19"
+tracing.workspace = true
+
+[lints]
+workspace = true

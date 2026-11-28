@@ -1,0 +1,45 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/notebook-domain",
+    "crates/notebook-app",
+    "crates/notebook-testkit",
+    "crates/notebook-storage-sqlite",
+    "crates/notebook-platform",
+    "crates/notebook-media",
+    "src-tauri",
+    "xtask",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[workspace.dependencies]
+notebook-domain = { path = "crates/notebook-domain" }
+notebook-app = { path = "crates/notebook-app" }
+notebook-storage-sqlite = { path = "crates/notebook-storage-sqlite" }
+notebook-platform = { path = "crates/notebook-platform" }
+notebook-media = { path = "crates/notebook-media" }
+thiserror = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["v7", "serde"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "json", "fmt"] }
+tracing-appender = "0.2"
+dirs = "6"
+rusqlite = { version = "0.43", features = ["bundled"] }
+sha2 = "0.10"
+tempfile = "3"
+proptest = "1"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"

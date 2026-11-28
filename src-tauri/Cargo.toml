@@ -1,0 +1,39 @@
+[package]
+name = "notebook"
+description = "Notebook — offline OneNote-style notes. Composition root + thin Tauri controllers."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+default-run = "notebook"
+
+[lib]
+name = "notebook_lib"
+crate-type = ["rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+notebook-domain.workspace = true
+notebook-app.workspace = true
+notebook-storage-sqlite.workspace = true
+notebook-platform.workspace = true
+notebook-media.workspace = true
+tauri = { version = "2", features = [] }
+tauri-plugin-single-instance = "2"
+tauri-plugin-window-state = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tracing-appender.workspace = true
+tokio = { version = "1", features = ["sync"] }
+
+[dev-dependencies]
+tempfile.workspace = true
+notebook-testkit = { path = "../crates/notebook-testkit" }
+
+[lints]
+workspace = true

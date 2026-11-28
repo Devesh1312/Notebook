@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <title>Notebook (16/32 px)</title>
+  <defs>
+    <linearGradient id="t" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0E7C7B"/>
+      <stop offset="1" stop-color="#3B3FB6"/>
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="8" fill="url(#t)"/>
+  <!-- Bold "n" stroke only, plus two rings: legible at tiny sizes -->
+  <path fill="none" stroke="#FF7A59" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"
+        d="M12 23V13m0 2.5c1-2 2.6-3 4.6-3 2.6 0 3.9 1.6 3.9 4.4V23"/>
+  <g fill="none" stroke="#F4F6FB" stroke-width="2.2" stroke-linecap="round">
+    <path d="M5 11h3"/>
+    <path d="M5 21h3"/>
+  </g>
+</svg>

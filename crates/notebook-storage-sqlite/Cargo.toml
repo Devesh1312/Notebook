@@ -1,0 +1,22 @@
+[package]
+name = "notebook-storage-sqlite"
+description = "The .note file format: a single SQLite database implementing Notebook's storage ports."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+notebook-domain.workspace = true
+notebook-app.workspace = true
+rusqlite = { workspace = true, features = ["bundled", "backup", "limits"] }
+sha2.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+notebook-testkit = { path = "../notebook-testkit" }
+tempfile.workspace = true
+proptest.workspace = true
+
+[lints]
+workspace = true

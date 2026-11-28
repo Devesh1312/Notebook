@@ -1,0 +1,15 @@
+[package]
+name = "notebook-testkit"
+description = "Fakes and shared contract-test suites. Every adapter must pass the same suite as the fakes (Liskov)."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[dependencies]
+notebook-domain.workspace = true
+notebook-app.workspace = true
+sha2.workspace = true
+
+[lints]
+workspace = true

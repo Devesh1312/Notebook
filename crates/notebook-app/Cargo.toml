@@ -1,0 +1,19 @@
+[package]
+name = "notebook-app"
+description = "Use cases (services) and ports (traits) for Notebook. Depends only on the domain."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+notebook-domain.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+notebook-testkit = { path = "../notebook-testkit" }
+
+[lints]
+workspace = true

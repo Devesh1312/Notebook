@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"Least privilege: the UI may call our own commands and listen to events. No fs, shell or http plugins are exposed.","local":true,"windows":["main"],"permissions":["core:event:allow-listen","core:event:allow-unlisten"]}}
