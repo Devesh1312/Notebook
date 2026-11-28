@@ -1,5 +1,7 @@
 # Notebook
 
+[![CI](https://github.com/Devesh1312/Notebook/actions/workflows/ci.yml/badge.svg)](https://github.com/Devesh1312/Notebook/actions/workflows/ci.yml)
+
 An offline, login-free note-taking app in the style of OneNote, written in Rust (Tauri 2).
 Every notebook is a single `.note` file, kept in `Documents\Notebook\` by default.
 
