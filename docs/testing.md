@@ -24,8 +24,8 @@ npm test                       # UI only (Vitest + jsdom)
 | Media (PASTE-*) | `crates/notebook-media` | PNG/JPEG/GIF/BMP detection, renditions, transparency, GIF animation kept |
 | Platform (PLAT-*) | `crates/notebook-platform` | Documents path (incl. fallbacks), settings atomic/corrupt/oversized, safe file names, backup naming/rotation, recent list |
 | App shell | `src-tauri` | storage actor lifecycle/panic isolation, backups, crash journal, CLI `.note` args, asset protocol parsing |
-| UI logic (SM-*) | `ui/src/lib/*.test.ts`, `ui/src/editor/*.test.ts` | UI state machines (#3, #5, #7, #9, #10, #11), tree/links/paste helpers |
-| UI integration (UI-*) | `ui/src/test/app.test.tsx` | whole app against a fake backend: boot, theme, add/rename page, delete + undo, search, find bar |
+| UI logic (SM-*) | `ui/src/lib/*.test.ts`, `ui/src/editor/*.test.ts` | UI state machines (#3, #5, #7, #9, #10, #11), tree/links/paste helpers, custom-colour storage (only `#rrggbb` kept), mini-toolbar placement / font steps, double-click word selection without the trailing space (`wordAt`, `editor/wordSelect`) |
+| UI integration (UI-*) | `ui/src/test/app.test.tsx`, `ui/src/components/*.test.tsx` | whole app against a fake backend: boot, theme, add/rename page, delete + undo, search, find bar; UI-07 ribbon colour dropdown is fixed-positioned (not clipped by the ribbon); UI-08 10×8 colour palette + custom colours (picker, remembered, eyedropper); UI-09 mini toolbar over a mouse text selection |
 | End-to-end (E2E-*) | `e2e/specs/notebook.e2e.ts` | the **real** `notebook.exe` in WebView2, driven by WebDriver: first launch, typing + autosave, formatting/To Do/auto-link, picture stored and served from the `.note` file, hostile paste neutralised, search, Ctrl+E inside a note does not toggle formatting, delete + undo, theme, persistence across a restart, isolation + no note text in logs |
 
 ## End-to-end setup (one time)

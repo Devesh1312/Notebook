@@ -7,6 +7,7 @@ import { PageCanvas } from "./components/PageCanvas";
 import { PageList } from "./components/PageList";
 import { FindBar, RecyclePanel, TagsPanel } from "./components/Panels";
 import { Ribbon } from "./components/Ribbon";
+import { MiniToolbar } from "./components/MiniToolbar";
 import { FOCUS_SEARCH_EVENT } from "./components/SearchBox";
 import { toggleTag } from "./editor/tags";
 import { dndReducer, type DndState } from "./lib/dnd";
@@ -112,6 +113,7 @@ function Shell() {
   return (
     <div className={`app${ws.fullPage ? " full-page" : ""}`}>
       {!ws.fullPage && <Ribbon />}
+      <MiniToolbar editor={ws.activeEditor && !ws.activeEditor.isDestroyed ? ws.activeEditor : null} />
       {ws.notebook ? (
         <div className="workspace">
           {!ws.fullPage && <NotebookPane dnd={dnd} send={send} />}

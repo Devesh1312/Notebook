@@ -1,7 +1,7 @@
 import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { FONT_FAMILIES, FONT_SIZES, HIGHLIGHTS, SHADES, TEXT_COLORS } from "../editor/extensions";
+import { useRef, useState, type ReactNode } from "react";
+import { FONT_FAMILIES, FONT_SIZES } from "../editor/extensions";
 import { removeTags, toggleTag } from "../editor/tags";
 import { normaliseUrlInput } from "../lib/links";
 import { IMAGE_TYPES } from "../lib/paste";
@@ -10,6 +10,7 @@ import { useWs } from "../state/workspace";
 import { useOverlays } from "../ui/overlays";
 import { Icon, type IconName } from "./Icon";
 import { SearchBox } from "./SearchBox";
+import { Swatches } from "./Swatches";
 
 type Tab = "File" | "Home" | "Insert" | "View" | "Table" | "Picture" | "Help";
 
@@ -90,66 +91,7 @@ function Btn({ icon, label, onClick, pressed, disabled, small, shortcut }: BtnPr
   );
 }
 
-/** Colour swatch dropdown. */
-function Swatches({ icon, label, colors, onPick, onClear, disabled }: { icon: IconName; label: string; colors: string[]; onPick: (c: string) => void; onClear?: () => void; disabled: boolean }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
-    window.addEventListener("mousedown", close);
-    return () => window.removeEventListener("mousedown", close);
-  }, [open]);
-  return (
-    <div className="swatch-wrap" ref={ref}>
-      <button
-        className="ribbon-btn ribbon-btn-small"
-        title={label}
-        aria-haspopup="true"
-        aria-expanded={open}
-        disabled={disabled}
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => setOpen((o) => !o)}
-      >
-        <Icon name={icon} size={16} />
-        <Icon name="chevronDown" size={10} />
-      </button>
-      {open && (
-        <div className="swatches" role="menu" aria-label={label}>
-          {colors.map((c) => (
-            <button
-              key={c}
-              role="menuitem"
-              className="swatch"
-              style={{ background: c }}
-              title={c}
-              aria-label={c}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => {
-                onPick(c);
-                setOpen(false);
-              }}
-            />
-          ))}
-          {onClear && (
-            <button
-              className="swatch-clear"
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => {
-                onClear();
-                setOpen(false);
-              }}
-            >
-              None
-            </button>
-          )}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function useMarks(editor: Editor | null) {
+export function useMarks(editor: Editor | null) {
   return (
     useEditorState({
       editor,
@@ -173,6 +115,7 @@ function useMarks(editor: Editor | null) {
               left: e.isActive({ textAlign: "left" }),
               center: e.isActive({ textAlign: "center" }),
               right: e.isActive({ textAlign: "right" }),
+              justify: e.isActive({ textAlign: "justify" }),
               font: (e.getAttributes("textStyle")["fontFamily"] as string | undefined) ?? "",
               size: ((e.getAttributes("textStyle")["fontSize"] as string | undefined) ?? "").replace("pt", ""),
               tag: ((e.getAttributes("paragraph")["tag"] ?? e.getAttributes("heading")["tag"]) as string | undefined) ?? "",
@@ -252,8 +195,8 @@ export function HomeTab({ editor }: { editor: Editor | null }) {
             <Btn small icon="strike" label="Strikethrough" pressed={m?.strike} disabled={off} onClick={() => chain().toggleStrike().run()} shortcut="Ctrl+Shift+S" />
             <Btn small icon="sub" label="Subscript" pressed={m?.sub} disabled={off} onClick={() => chain().toggleSubscript().run()} shortcut="Ctrl+," />
             <Btn small icon="sup" label="Superscript" pressed={m?.sup} disabled={off} onClick={() => chain().toggleSuperscript().run()} shortcut="Ctrl+." />
-            <Swatches icon="highlight" label="Highlight" colors={HIGHLIGHTS} disabled={off} onPick={(c) => chain().setHighlight({ color: c }).run()} onClear={() => chain().unsetHighlight().run()} />
-            <Swatches icon="color" label="Font color" colors={TEXT_COLORS} disabled={off} onPick={(c) => chain().setColor(c).run()} onClear={() => chain().unsetColor().run()} />
+            <Swatches icon="highlight" label="Highlight" disabled={off} onPick={(c) => chain().setHighlight({ color: c }).run()} onClear={() => chain().unsetHighlight().run()} />
+            <Swatches icon="color" label="Font color" disabled={off} onPick={(c) => chain().setColor(c).run()} onClear={() => chain().unsetColor().run()} />
             <Btn small icon="clear" label="Clear formatting" disabled={off} onClick={() => chain().unsetAllMarks().clearNodes().run()} shortcut="Ctrl+Shift+N" />
             <Btn small icon="alignLeft" label="Align left" pressed={m?.left} disabled={off} onClick={() => chain().setTextAlign("left").run()} shortcut="Ctrl+Shift+L" />
             <Btn small icon="alignCenter" label="Center" pressed={m?.center} disabled={off} onClick={() => chain().setTextAlign("center").run()} shortcut="Ctrl+Shift+E" />
@@ -414,7 +357,7 @@ function TableTab({ editor }: { editor: Editor }) {
       <Group label="Format">
         <Btn icon="table" label="Header row" disabled={off} onClick={() => c().toggleHeaderRow().run()} />
         <Btn icon="table" label="Merge / split" disabled={off} onClick={() => c().mergeOrSplit().run()} />
-        <Swatches icon="fill" label="Shading" colors={SHADES} disabled={off} onPick={(col) => c().setCellAttribute("backgroundColor", col).run()} onClear={() => c().setCellAttribute("backgroundColor", null).run()} />
+        <Swatches icon="fill" label="Shading" disabled={off} onPick={(col) => c().setCellAttribute("backgroundColor", col).run()} onClear={() => c().setCellAttribute("backgroundColor", null).run()} />
       </Group>
     </>
   );

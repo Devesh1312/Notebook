@@ -327,33 +327,138 @@ button {
 }
 
 .swatches {
-  position: absolute;
-  top: 100%;
-  left: 0;
+  /* fixed, not absolute: .ribbon-body clips overflow (top/left set inline from the trigger) */
+  position: fixed;
   z-index: 50;
-  display: grid;
-  grid-template-columns: repeat(5, 22px);
-  gap: 4px;
-  padding: 8px;
+  --swatch-size: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px;
   background: var(--surface);
   border: 1px solid var(--pane-border);
-  border-radius: 6px;
+  border-radius: 8px;
   box-shadow: var(--shadow-lg);
 }
 
+.swatch-grid {
+  display: grid;
+  gap: 5px;
+}
+
 .swatch {
-  width: 22px;
-  height: 22px;
-  border-radius: 4px;
-  border: 1px solid var(--pane-border);
+  width: var(--swatch-size);
+  height: var(--swatch-size);
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid rgb(0 0 0 / 0.15);
+  cursor: pointer;
+}
+
+.swatch:hover,
+.swatch:focus-visible {
+  transform: scale(1.15);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--accent);
+  outline: none;
 }
 
 .swatch-clear {
-  grid-column: 1 / -1;
   border: 1px solid var(--pane-border);
   background: none;
   border-radius: 4px;
+  padding: 3px 0;
   font-size: 12px;
+}
+
+.swatch-clear:hover {
+  background: var(--item-hover);
+}
+
+.swatch-custom-label {
+  margin-top: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.swatch-custom-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  position: relative;
+}
+
+.swatch-action {
+  display: flex;
+  padding: 3px;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-muted);
+}
+
+.swatch-action:hover {
+  background: var(--item-hover);
+  color: inherit;
+}
+
+/* Floating mini toolbar over a mouse text selection (MiniToolbar.tsx).
+   No transform/filter here: the colour popups inside are position: fixed. */
+.mini-toolbar {
+  position: fixed;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px;
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--pane-border);
+  border-radius: 8px;
+  box-shadow: var(--shadow-lg);
+}
+
+@keyframes mini-toolbar-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.mini-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.mini-font {
+  width: 140px;
+}
+
+.mini-size {
+  width: 56px;
+  margin-right: 2px;
+}
+
+.mini-sep {
+  width: 1px;
+  height: 18px;
+  margin: 0 3px;
+  background: var(--pane-border);
+}
+
+/* The native colour input is only a picker host; the "+" button opens it. */
+.swatch-picker {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+  border: 0;
+  padding: 0;
 }
 
 .ribbon-radio {
@@ -1509,6 +1614,14 @@ button.danger,
   .ribbon-btn,
   .ribbon-tab {
     transition: background-color 120ms ease;
+  }
+
+  .swatch {
+    transition: transform 80ms ease-out, box-shadow 80ms ease-out;
+  }
+
+  .mini-toolbar {
+    animation: mini-toolbar-in 120ms ease-out;
   }
 }
 
