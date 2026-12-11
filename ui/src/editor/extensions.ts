@@ -12,7 +12,9 @@ import { Color, FontFamily, FontSize, TextStyle } from "@tiptap/extension-text-s
 import StarterKit from "@tiptap/starter-kit";
 import type { TagDef } from "../api/types";
 import { isAllowedHref } from "../lib/links";
+import { FONT_FAMILIES, FONT_SIZES, getTypingFont } from "./fonts";
 import { NoteImage } from "./ImageNode";
+import { StickyFont } from "./stickyFont";
 import { Tags } from "./tags";
 import { WordSelect } from "./wordSelect";
 
@@ -81,11 +83,11 @@ export function buildExtensions(deps: ExtensionDeps): Extensions {
     NoteImage.configure({ notebookId: deps.notebookId }),
     Tags.configure({ lookup: deps.tagLookup }),
     WordSelect,
+    StickyFont.configure({ typingFont: getTypingFont }),
   ];
 }
 
-export const FONT_FAMILIES = ["Calibri", "Segoe UI", "Arial", "Georgia", "Times New Roman", "Verdana", "Consolas", "Courier New", "Cambria", "Comic Sans MS"];
-export const FONT_SIZES = ["8", "9", "10", "11", "12", "14", "16", "18", "20", "24", "28", "36", "48", "72"];
+export { FONT_FAMILIES, FONT_SIZES };
 /**
  * Colour palette shared by font colour, highlight and table shading: 10 columns ×
  * 8 rows. Row 1 greys (black → white), row 2 full-strength hues, rows 3–8 the

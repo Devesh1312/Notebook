@@ -2,6 +2,8 @@ import type { Editor } from "@tiptap/core";
 import { TextSelection } from "@tiptap/pm/state";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from "react";
 import { FONT_FAMILIES, FONT_SIZES } from "../editor/extensions";
+import { chooseTypingFont } from "../editor/fonts";
+import { DEFAULT_FONT_SIZE_PT } from "../lib/typingFont";
 import { placeToolbar, stepFontSize, type Rect } from "../lib/miniToolbar";
 import { Icon, type IconName } from "./Icon";
 import { useMarks } from "./Ribbon";
@@ -123,6 +125,18 @@ export function MiniToolbar({ editor }: { editor: Editor | null }) {
 
   if (!visible || !editor || !m) return null;
   const chain = () => editor.chain().focus();
+
+  /** Applies a font pick and remembers it as the typing font, so new text keeps it. */
+  const pickFamily = (f: string) => {
+    chooseTypingFont({ family: f });
+    if (f) chain().setFontFamily(f).run();
+    else chain().unsetFontFamily().run();
+  };
+  const pickSize = (s: string) => {
+    chooseTypingFont({ size: s });
+    if (s) chain().setFontSize(`${s}pt`).run();
+    else chain().unsetFontSize().run();
+  };
   const grow = (dir: 1 | -1) => {
     const next = stepFontSize(FONT_SIZES, m.size, dir);
     if (next) chain().setFontSize(`${next}pt`).run();
@@ -141,7 +155,7 @@ export function MiniToolbar({ editor }: { editor: Editor | null }) {
           className="ribbon-select mini-font"
           aria-label="Font"
           value={m.font}
-          onChange={(e) => (e.target.value ? chain().setFontFamily(e.target.value).run() : chain().unsetFontFamily().run())}
+          onChange={(e) => pickFamily(e.target.value)}
         >
           <option value="">Default font</option>
           {FONT_FAMILIES.map((f) => (
@@ -154,9 +168,9 @@ export function MiniToolbar({ editor }: { editor: Editor | null }) {
           className="ribbon-select mini-size"
           aria-label="Font size"
           value={m.size}
-          onChange={(e) => (e.target.value ? chain().setFontSize(`${e.target.value}pt`).run() : chain().unsetFontSize().run())}
+          onChange={(e) => pickSize(e.target.value)}
         >
-          <option value="">11</option>
+          <option value="">{DEFAULT_FONT_SIZE_PT}</option>
           {FONT_SIZES.map((s) => (
             <option key={s} value={s}>
               {s}

@@ -21,9 +21,9 @@ describe("placeToolbar", () => {
 
 describe("stepFontSize", () => {
   const sizes = ["8", "9", "10", "11", "12", "14", "16", "72"];
-  it("steps through the list from the current size (default 11)", () => {
-    expect(stepFontSize(sizes, "", 1)).toBe("12");
-    expect(stepFontSize(sizes, "", -1)).toBe("10");
+  it("steps through the list from the current size (default 16)", () => {
+    expect(stepFontSize(sizes, "", 1)).toBe("72");
+    expect(stepFontSize(sizes, "", -1)).toBe("14");
     expect(stepFontSize(sizes, "13", 1)).toBe("14");
     expect(stepFontSize(sizes, "13", -1)).toBe("12");
   });

@@ -84,4 +84,51 @@ describe("App (UI integration)", () => {
     fireEvent.keyDown(find, { key: "Escape" });
     await waitFor(() => expect(screen.queryByLabelText("Find on page")).toBeNull());
   });
+
+  it("UI-11 a whole block can be deleted (button or right-click), after confirming", async () => {
+    const api = fakeApi();
+    const doc = (text: string) =>
+      JSON.stringify({ type: "doc", content: [{ type: "table", content: [{ type: "tableRow", content: [{ type: "tableCell", content: [{ type: "paragraph", content: [{ type: "text", text }] }] }] }] }] });
+    for (const [id, text] of [["c1", "first"], ["c2", "second"]] as const)
+      api.containers.set(id, { id, pageId: "p1", x: 0, y: id === "c1" ? 0 : 300, width: 400, z: 1, content: doc(text), rev: 1, recovered: null });
+    const { container: root } = render(<App backend={api} />);
+    await screen.findByText("first");
+    const block = (id: string) => root.querySelector(`[data-container="${id}"]`) as HTMLElement;
+
+    // Button → confirm dialog; Cancel keeps it, Delete removes it.
+    fireEvent.click(within(block("c1")).getByRole("button", { name: "Delete block" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Cancel" }));
+    expect(api.containers.has("c1")).toBe(true);
+    fireEvent.click(within(block("c1")).getByRole("button", { name: "Delete block" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(api.containers.has("c1")).toBe(false));
+    expect(block("c1")).toBeNull();
+
+    // Right-click inside a table: row/column actions plus "Delete block".
+    fireEvent.contextMenu(screen.getByText("second"));
+    const menu = await screen.findByRole("menu");
+    for (const name of ["Insert row above", "Insert column right", "Delete row", "Delete column", "Delete table", "Delete block"])
+      expect(within(menu).getByRole("menuitem", { name })).toBeTruthy();
+    fireEvent.click(within(menu).getByRole("menuitem", { name: "Delete block" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Delete" }));
+    await waitFor(() => expect(api.containers.has("c2")).toBe(false));
+  });
+
+  it("UI-12 widening an image grows its block to fit; opening the page does not", async () => {
+    const api = fakeApi();
+    const content = JSON.stringify({ type: "doc", content: [{ type: "image", attrs: { hash: "b".repeat(64), width: 1000 } }, { type: "paragraph" }] });
+    api.containers.set("c1", { id: "c1", pageId: "p1", x: 0, y: 0, width: 300, z: 1, content, rev: 1, recovered: null });
+    const { container: root } = render(<App backend={api} />);
+    const img = await waitFor(() => {
+      const i = root.querySelector('[data-container="c1"] .note-image img');
+      if (!i) throw new Error("no image yet");
+      return i;
+    });
+    const block = root.querySelector('[data-container="c1"]') as HTMLElement;
+    expect(block.style.width).toBe("300px"); // an over-wide stored image does not resize the block on open
+    act(() => void img.dispatchEvent(new CustomEvent("note-image-width", { bubbles: true, detail: { width: 900 } })));
+    expect(Number.parseInt(block.style.width, 10)).toBeGreaterThanOrEqual(900);
+    act(() => void img.dispatchEvent(new CustomEvent("note-image-width", { bubbles: true, detail: { width: 100 } })));
+    expect(Number.parseInt(block.style.width, 10)).toBeGreaterThanOrEqual(900); // never shrinks
+  });
 });

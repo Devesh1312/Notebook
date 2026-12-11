@@ -1,15 +1,19 @@
 // A free-positioned block on the page canvas (OneNote "outline").
 
 import type { JSONContent } from "@tiptap/core";
+import { CellSelection } from "@tiptap/pm/tables";
 import { EditorContent, useEditor } from "@tiptap/react";
 import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
 import type { ContainerDto } from "../api/types";
+import { blockWidthFor, IMAGE_WIDTH_EVENT } from "../lib/imageSize";
 import { classifyHref } from "../lib/links";
 import { dataImagesIn, imageFiles, sanitizeClipboardHtml, singleUrl } from "../lib/paste";
-import { useOverlays } from "../ui/overlays";
+import { Icon } from "../components/Icon";
+import { useOverlays, type MenuItem } from "../ui/overlays";
 import { useStableTagLookup, useWs } from "../state/workspace";
 import { buildExtensions } from "./extensions";
 import { runImagePaste, type ImportedImage, type PasteState } from "./pastePipeline";
+import { tableMenuItems } from "./tableCommands";
 import { useAutosave, type SaveOutcome } from "./useAutosave";
 
 export interface ContainerHandle {
@@ -49,7 +53,7 @@ export const ContainerEditor = forwardRef<ContainerHandle, Props>(function Conta
   ref,
 ) {
   const ws = useWs();
-  const { toasts } = useOverlays();
+  const { toasts, menus, dialogs } = useOverlays();
   const notebookId = ws.notebookId ?? "";
   const tagLookup = useStableTagLookup();
   const [geom, setGeom] = useState({ x: container.x, y: container.y, width: container.width, z: container.z });
@@ -204,6 +208,26 @@ export const ContainerEditor = forwardRef<ContainerHandle, Props>(function Conta
   const editorRef = useRef(editor);
   editorRef.current = editor;
 
+  // An image made wider than this block (resize handle or ribbon Size) grows the
+  // block to fit it, rather than the image being capped at the block's width.
+  const blockRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = blockRef.current;
+    if (!el || readOnly) return;
+    const onImageWidth = (e: Event) => {
+      const w = (e as CustomEvent<{ width?: unknown }>).detail.width;
+      const text = editorRef.current?.view.dom;
+      if (typeof w !== "number" || !text) return;
+      const next = blockWidthFor(w, geomRef.current.width, text.clientWidth);
+      if (next === null) return;
+      setGeom((g) => ({ ...g, width: next }));
+      autosave.edited();
+    };
+    el.addEventListener(IMAGE_WIDTH_EVENT, onImageWidth);
+    return () => el.removeEventListener(IMAGE_WIDTH_EVENT, onImageWidth);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [readOnly]);
+
   const insertImagesAt = (pos: number, imgs: ImportedImage[]) => {
     // Read the live editor: editorProps closures are created on the first render.
     const editor = editorRef.current;
@@ -286,6 +310,36 @@ export const ContainerEditor = forwardRef<ContainerHandle, Props>(function Conta
     window.addEventListener("pointerup", up);
   };
 
+  // Deletes the whole block (all its text, tables and images). Permanent, so confirm.
+  const deleteBlock = async () => {
+    if (readOnly || removed.current) return;
+    const ok = await dialogs.confirm("Delete block", "Delete this whole block and everything in it? This cannot be undone.", { okLabel: "Delete", danger: true });
+    if (!ok || removed.current) return;
+    removed.current = true;
+    onRemoved(container.id, rev.current > 0);
+  };
+  const blockMenu = (): MenuItem[] => [{ label: "Delete block", danger: true, run: () => void deleteBlock() }];
+
+  // Right-click: inside a table → table actions + delete block; on the block's bar,
+  // border or padding → delete block. On text the browser's own menu (spelling
+  // suggestions) is kept.
+  const onContextMenu = (e: React.MouseEvent) => {
+    if (!editor || readOnly) return;
+    const target = e.target as HTMLElement;
+    const cell = target.closest("td, th");
+    if (cell && editor.view.dom.contains(cell)) {
+      if (!editor.isEditable) return;
+      // Act on the clicked cell, unless it is part of a multi-cell selection (merge).
+      if (!(editor.state.selection instanceof CellSelection)) {
+        const hit = editor.view.posAtCoords({ left: e.clientX, top: e.clientY });
+        if (hit) editor.chain().focus().setTextSelection(hit.pos).run();
+      }
+      menus.open(e, [...tableMenuItems(editor), { separator: true, label: "" }, ...blockMenu()]);
+      return;
+    }
+    if (!editor.view.dom.contains(target)) menus.open(e, blockMenu());
+  };
+
   const resolveConflict = async () => {
     try {
       const fresh = await ws.api.loadPage(notebookId, container.pageId);
@@ -300,10 +354,24 @@ export const ContainerEditor = forwardRef<ContainerHandle, Props>(function Conta
     <div
       className="note-container"
       style={{ left: geom.x, top: geom.y, width: geom.width, zIndex: geom.z }}
+      ref={blockRef}
       data-container={container.id}
       onMouseDown={(e) => e.stopPropagation()}
+      onContextMenu={onContextMenu}
     >
-      {!readOnly && <div className="note-container-bar" onPointerDown={drag("move")} title="Drag to move" />}
+      {!readOnly && <div className="note-container-bar" onPointerDown={drag("move")} title="Drag to move (right-click for more)" />}
+      {!readOnly && (
+        <button
+          className="note-container-delete"
+          title="Delete block"
+          aria-label="Delete block"
+          onPointerDown={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => void deleteBlock()}
+        >
+          <Icon name="trash" size={12} />
+        </button>
+      )}
       {isDamaged && (
         <div className="save-badge save-notSaved" role="alert">
           This block could not be displayed safely and is locked to protect it.

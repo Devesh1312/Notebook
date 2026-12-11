@@ -2,6 +2,8 @@ import type { Editor } from "@tiptap/core";
 import { useEditorState } from "@tiptap/react";
 import { useRef, useState, type ReactNode } from "react";
 import { FONT_FAMILIES, FONT_SIZES } from "../editor/extensions";
+import { chooseTypingFont } from "../editor/fonts";
+import { DEFAULT_FONT_SIZE_PT } from "../lib/typingFont";
 import { removeTags, toggleTag } from "../editor/tags";
 import { normaliseUrlInput } from "../lib/links";
 import { IMAGE_TYPES } from "../lib/paste";
@@ -10,6 +12,10 @@ import { useWs } from "../state/workspace";
 import { useOverlays } from "../ui/overlays";
 import { Icon, type IconName } from "./Icon";
 import { SearchBox } from "./SearchBox";
+import { TablePicker } from "./TablePicker";
+import { canTableAction, runTableAction, TABLE_ACTIONS, type TableGroup } from "../editor/tableCommands";
+import { parseTableSize, tableSizeError, type TableSize } from "../lib/tableSize";
+import { clampImageWidth, MAX_IMAGE_WIDTH, MIN_IMAGE_WIDTH, parseImageWidth, stepImageWidth } from "../lib/imageSize";
 import { Swatches } from "./Swatches";
 
 type Tab = "File" | "Home" | "Insert" | "View" | "Table" | "Picture" | "Help";
@@ -133,6 +139,18 @@ export function HomeTab({ editor }: { editor: Editor | null }) {
   const off = !editor || !m?.editable;
   const chain = () => editor!.chain().focus();
 
+  /** Applies a font pick and remembers it as the typing font, so new text keeps it. */
+  const pickFamily = (f: string) => {
+    chooseTypingFont({ family: f });
+    if (f) chain().setFontFamily(f).run();
+    else chain().unsetFontFamily().run();
+  };
+  const pickSize = (s: string) => {
+    chooseTypingFont({ size: s });
+    if (s) chain().setFontSize(`${s}pt`).run();
+    else chain().unsetFontSize().run();
+  };
+
   const clipboard = async (kind: "cut" | "copy" | "paste") => {
     if (!editor) return;
     editor.commands.focus();
@@ -160,7 +178,7 @@ export function HomeTab({ editor }: { editor: Editor | null }) {
               aria-label="Font"
               disabled={off}
               value={m?.font ?? ""}
-              onChange={(e) => (e.target.value ? chain().setFontFamily(e.target.value).run() : chain().unsetFontFamily().run())}
+              onChange={(e) => pickFamily(e.target.value)}
             >
               <option value="">Default font</option>
               {FONT_FAMILIES.map((f) => (
@@ -174,9 +192,9 @@ export function HomeTab({ editor }: { editor: Editor | null }) {
               aria-label="Font size"
               disabled={off}
               value={m?.size ?? ""}
-              onChange={(e) => (e.target.value ? chain().setFontSize(`${e.target.value}pt`).run() : chain().unsetFontSize().run())}
+              onChange={(e) => pickSize(e.target.value)}
             >
-              <option value="">11</option>
+              <option value="">{DEFAULT_FONT_SIZE_PT}</option>
               {FONT_SIZES.map((s) => (
                 <option key={s} value={s}>
                   {s}
@@ -281,6 +299,7 @@ function InsertTab({ editor }: { editor: Editor | null }) {
   const dateStr = now.toLocaleDateString(undefined, { year: "numeric", month: "long", day: "numeric" });
   const timeStr = now.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
   const insertText = (t: string) => editor?.chain().focus().insertContent(t).run();
+  const insertTable = ({ rows, cols }: TableSize) => editor?.chain().focus().insertTable({ rows, cols, withHeaderRow: true }).run();
 
   return (
     <>
@@ -290,7 +309,15 @@ function InsertTab({ editor }: { editor: Editor | null }) {
         <Btn icon="folder" label="Section Group" onClick={() => void ws.actions.addGroup()} disabled={!ws.notebookId || ws.readOnly} />
       </Group>
       <Group label="Tables">
-        <Btn icon="table" label="Table" disabled={off} onClick={() => editor?.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()} />
+        <TablePicker
+          disabled={off}
+          onInsert={insertTable}
+          onCustom={async () => {
+            const v = await dialogs.prompt("Insert table", "Columns × rows (e.g. 4 x 6)", "3 x 3", { okLabel: "Insert", validate: tableSizeError });
+            const size = v === null ? null : parseTableSize(v);
+            if (size) insertTable(size);
+          }}
+        />
       </Group>
       <Group label="Images">
         <Btn icon="image" label="Picture" disabled={off} onClick={() => file.current?.click()} />
@@ -339,26 +366,28 @@ function InsertTab({ editor }: { editor: Editor | null }) {
 }
 
 function TableTab({ editor }: { editor: Editor }) {
-  const c = () => editor.chain().focus();
+  // Re-render on selection changes so "can this apply here?" stays current.
+  useEditorState({ editor, selector: ({ editor: e }) => e.state.selection });
+  const groups: TableGroup[] = ["Insert", "Delete", "Format"];
   const off = !editor.isEditable;
   return (
     <>
-      <Group label="Insert">
-        <Btn icon="rowAdd" label="Row above" disabled={off} onClick={() => c().addRowBefore().run()} />
-        <Btn icon="rowAdd" label="Row below" disabled={off} onClick={() => c().addRowAfter().run()} />
-        <Btn icon="colAdd" label="Column left" disabled={off} onClick={() => c().addColumnBefore().run()} />
-        <Btn icon="colAdd" label="Column right" disabled={off} onClick={() => c().addColumnAfter().run()} />
-      </Group>
-      <Group label="Delete">
-        <Btn icon="rowDel" label="Row" disabled={off} onClick={() => c().deleteRow().run()} />
-        <Btn icon="colDel" label="Column" disabled={off} onClick={() => c().deleteColumn().run()} />
-        <Btn icon="trash" label="Table" disabled={off} onClick={() => c().deleteTable().run()} />
-      </Group>
-      <Group label="Format">
-        <Btn icon="table" label="Header row" disabled={off} onClick={() => c().toggleHeaderRow().run()} />
-        <Btn icon="table" label="Merge / split" disabled={off} onClick={() => c().mergeOrSplit().run()} />
-        <Swatches icon="fill" label="Shading" disabled={off} onPick={(col) => c().setCellAttribute("backgroundColor", col).run()} onClear={() => c().setCellAttribute("backgroundColor", null).run()} />
-      </Group>
+      {groups.map((g) => (
+        <Group key={g} label={g}>
+          {TABLE_ACTIONS.filter((a) => a.group === g).map((a) => (
+            <Btn key={a.id} icon={a.icon} label={a.label} disabled={!canTableAction(editor, a)} onClick={() => runTableAction(editor, a)} />
+          ))}
+          {g === "Format" && (
+            <Swatches
+              icon="fill"
+              label="Shading"
+              disabled={off}
+              onPick={(col) => editor.chain().focus().setCellAttribute("backgroundColor", col).run()}
+              onClear={() => editor.chain().focus().setCellAttribute("backgroundColor", null).run()}
+            />
+          )}
+        </Group>
+      ))}
     </>
   );
 }
@@ -384,20 +413,72 @@ function PictureTab({ editor }: { editor: Editor }) {
   };
 
   return (
-    <Group label="Picture">
-      <Btn icon="rotate" label="Rotate" disabled={off} onClick={() => editor.chain().focus().updateAttributes("image", { rotate: ((attrs.rotate ?? 0) + 90) % 360 || null }).run()} />
-      <Btn
-        icon="alt"
-        label="Alt Text"
-        disabled={off}
-        onClick={async () => {
-          const alt = await dialogs.prompt("Alt text", "Describe the picture (read by screen readers, searchable)", attrs.alt ?? "");
-          if (alt !== null) editor.chain().focus().updateAttributes("image", { alt: alt.trim() || null }).run();
-        }}
-      />
-      <Btn icon="copy" label="Copy" onClick={() => void copyImage()} />
-      <Btn icon="save" label="Save As…" onClick={() => ws.notebookId && attrs.hash && void ws.api.saveImageAs(ws.notebookId, attrs.hash).catch(ws.fail)} />
-      <Btn icon="trash" label="Delete" disabled={off} onClick={() => editor.chain().focus().deleteSelection().run()} />
+    <>
+      <Group label="Picture">
+        <Btn icon="rotate" label="Rotate" disabled={off} onClick={() => editor.chain().focus().updateAttributes("image", { rotate: ((attrs.rotate ?? 0) + 90) % 360 || null }).run()} />
+        <Btn
+          icon="alt"
+          label="Alt Text"
+          disabled={off}
+          onClick={async () => {
+            const alt = await dialogs.prompt("Alt text", "Describe the picture (read by screen readers, searchable)", attrs.alt ?? "");
+            if (alt !== null) editor.chain().focus().updateAttributes("image", { alt: alt.trim() || null }).run();
+          }}
+        />
+        <Btn icon="copy" label="Copy" onClick={() => void copyImage()} />
+        <Btn icon="save" label="Save As…" onClick={() => ws.notebookId && attrs.hash && void ws.api.saveImageAs(ws.notebookId, attrs.hash).catch(ws.fail)} />
+        <Btn icon="trash" label="Delete" disabled={off} onClick={() => editor.chain().focus().deleteSelection().run()} />
+      </Group>
+      <ImageSizeGroup editor={editor} />
+    </>
+  );
+}
+
+/** The selected image's <img>, for its displayed/natural width. */
+function selectedImg(editor: Editor): HTMLImageElement | null {
+  const dom = editor.view.nodeDOM(editor.state.selection.from);
+  return dom instanceof HTMLElement ? dom.querySelector("img") : null;
+}
+
+export function ImageSizeGroup({ editor }: { editor: Editor }) {
+  const width = useEditorState({ editor, selector: ({ editor: e }) => (e.getAttributes("image")["width"] as number | null | undefined) ?? null });
+  const [draft, setDraft] = useState<string | null>(null);
+  const off = !editor.isEditable;
+  /** Width as shown: the stored width, or the image's displayed width when it has none. */
+  const current = () => width ?? (selectedImg(editor)?.offsetWidth || 300);
+  const setWidth = (w: number | null) => editor.chain().focus().updateAttributes("image", { width: w }).run();
+  const commit = () => {
+    if (draft === null) return;
+    const w = parseImageWidth(draft);
+    setDraft(null);
+    if (w !== null && w !== width) setWidth(w);
+  };
+
+  return (
+    <Group label="Size">
+      <label className="ribbon-field">
+        <span>Width</span>
+        <input
+          className="ribbon-select ribbon-number"
+          type="number"
+          aria-label="Image width (px)"
+          min={MIN_IMAGE_WIDTH}
+          max={MAX_IMAGE_WIDTH}
+          disabled={off}
+          value={draft ?? String(width ?? "")}
+          placeholder="Auto"
+          onChange={(e) => setDraft(e.target.value)}
+          onBlur={commit}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") commit();
+            if (e.key === "Escape") setDraft(null);
+          }}
+        />
+        <span>px</span>
+      </label>
+      <Btn icon="zoomOut" label="Smaller" disabled={off} onClick={() => setWidth(stepImageWidth(current(), -1))} />
+      <Btn icon="zoomIn" label="Larger" disabled={off} onClick={() => setWidth(stepImageWidth(current(), 1))} />
+      <Btn icon="expand" label="Original size" disabled={off} onClick={() => setWidth(clampImageWidth(selectedImg(editor)?.naturalWidth || current()))} />
     </Group>
   );
 }

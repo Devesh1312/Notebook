@@ -4,7 +4,8 @@
 
 import { mergeAttributes, Node } from "@tiptap/core";
 import { NodeViewWrapper, ReactNodeViewRenderer, type ReactNodeViewProps } from "@tiptap/react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { clampImageWidth, IMAGE_WIDTH_EVENT } from "../lib/imageSize";
 import { assetUrl } from "../lib/links";
 
 export interface ImageOptions {
@@ -62,7 +63,11 @@ export const NoteImage = Node.create<ImageOptions>({
   },
 
   addNodeView() {
-    return ReactNodeViewRenderer(ImageView);
+    return ReactNodeViewRenderer(ImageView, {
+      // The resize handle owns its pointer events: without this, pressing it starts
+      // ProseMirror's drag of the whole (draggable) image instead of a resize.
+      stopEvent: ({ event }) => event.target instanceof Element && event.target.closest(".note-image-handle") !== null,
+    });
   },
 });
 
@@ -74,22 +79,39 @@ function ImageView({ node, updateAttributes, selected, extension, editor }: Reac
   const img = useRef<HTMLImageElement>(null);
   const shown = dragWidth ?? width;
 
+  /** Tells the block this image's new width, so it can grow instead of clipping it. */
+  const announce = (w: number) => img.current?.dispatchEvent(new CustomEvent(IMAGE_WIDTH_EVENT, { bubbles: true, detail: { width: w } }));
+
+  // A width set elsewhere (ribbon Size box, Smaller/Larger) also widens the block.
+  // Not on first render: opening a page must not resize (and re-save) its blocks.
+  const firstWidth = useRef(true);
+  useEffect(() => {
+    if (firstWidth.current) {
+      firstWidth.current = false;
+      return;
+    }
+    if (width) announce(width);
+  }, [width]);
+
   const startResize = (e: React.PointerEvent) => {
-    if (!editor.isEditable) return;
+    if (!editor.isEditable || e.button !== 0) return;
     e.preventDefault();
     e.stopPropagation();
     const startX = e.clientX;
-    const startW = img.current?.getBoundingClientRect().width ?? width ?? 300;
+    // offsetWidth is in page px (unaffected by the canvas zoom), like the stored width.
+    const startW = img.current?.offsetWidth || width || 300;
+    const zoom = (img.current?.getBoundingClientRect().width ?? startW) / startW || 1;
     let latest = startW;
     const move = (ev: PointerEvent) => {
-      latest = Math.max(32, Math.min(4000, Math.round(startW + ev.clientX - startX)));
+      latest = clampImageWidth(startW + (ev.clientX - startX) / zoom);
       setDragWidth(latest);
+      announce(latest);
     };
     const up = () => {
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerup", up);
       setDragWidth(null);
-      updateAttributes({ width: latest });
+      if (latest !== startW) updateAttributes({ width: latest });
     };
     window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
@@ -112,7 +134,17 @@ function ImageView({ node, updateAttributes, selected, extension, editor }: Reac
           onError={() => setFailed(true)}
         />
       )}
-      {selected && editor.isEditable && <span className="note-image-handle" onPointerDown={startResize} aria-hidden="true" />}
+      {editor.isEditable && !failed && (
+        <span
+          className="note-image-handle"
+          title="Drag to resize"
+          draggable={false}
+          onPointerDown={startResize}
+          onMouseDown={(e) => e.preventDefault()}
+          onDragStart={(e) => e.preventDefault()}
+          aria-hidden="true"
+        />
+      )}
     </NodeViewWrapper>
   );
 }

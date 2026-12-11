@@ -1,5 +1,7 @@
 // Pure helpers for the floating mini toolbar shown over a mouse text selection.
 
+import { DEFAULT_FONT_SIZE_PT } from "./typingFont";
+
 export interface Rect {
   top: number;
   bottom: number;
@@ -25,9 +27,9 @@ export function placeToolbar(sel: Rect, size: { w: number; h: number }, viewport
 
 /**
  * Next font size up/down the ribbon's size list (Grow/Shrink Font). `current` is a
- * size in points as a string ("" = default 11pt). Returns null at either end.
+ * size in points as a string ("" = the default size). Returns null at either end.
  */
-export function stepFontSize(sizes: readonly string[], current: string, dir: 1 | -1, fallback = 11): string | null {
+export function stepFontSize(sizes: readonly string[], current: string, dir: 1 | -1, fallback = DEFAULT_FONT_SIZE_PT): string | null {
   const cur = Number.parseFloat(current) || fallback;
   const nums = sizes.map(Number).filter((n) => Number.isFinite(n)).sort((a, b) => a - b);
   const next = dir > 0 ? nums.find((n) => n > cur) : [...nums].reverse().find((n) => n < cur);

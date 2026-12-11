@@ -10,8 +10,8 @@ Notebook is an offline, OneNote-style desktop note app: Rust core + Tauri 2 shel
 npm install
 npx tauri dev                 # run the app (TRACE logs in console + %LOCALAPPDATA%\Notebook\logs)
 npx tauri build               # release installers → target\release\bundle\{msi,nsis}
-npm run build                 # build the UI into dist/ — required before cargo builds src-tauri
-                              # (tauri::generate_context! embeds it)
+npm run build                 # UI typecheck + vite build into ui/dist — required before cargo builds
+                              # src-tauri (tauri::generate_context! embeds it)
 
 cargo xtask ci                # THE regression gate — must pass before any feature lands
 cargo test --workspace        # all Rust tests
@@ -23,11 +23,11 @@ npm run typecheck             # UI typecheck
 npm run e2e                   # real app via tauri-driver + Edge WebDriver (E2E_SKIP_BUILD=1 reuses the debug build)
 ```
 
-`cargo xtask ci` runs, in order: `cargo fmt --check` → `cargo clippy --workspace --all-targets -D warnings` → Rust tests → UI typecheck → UI tests → `cargo audit` → `npm audit` → `cargo deny` → e2e typecheck → e2e. cargo-audit/cargo-deny and e2e are skipped when not installed (e2e needs `tauri-driver` and `.tools\msedgedriver\` from `scripts\get-edgedriver.ps1`; see `docs/testing.md`). Steps are a data table in `xtask/src/main.rs` — add a row to add a step.
+`cargo xtask ci` runs, in order: `cargo fmt --check` → `cargo clippy --workspace --all-targets -D warnings` → Rust tests → UI typecheck → UI tests → `cargo audit` → `npm audit --omit=dev --audit-level=high` (not optional: a high-severity runtime advisory fails the gate) → `cargo deny` → e2e typecheck → e2e. cargo-audit/cargo-deny and e2e are skipped when not installed (e2e needs `tauri-driver` and `.tools\msedgedriver\` from `scripts\get-edgedriver.ps1`; see `docs/testing.md`). Steps are a data table in `xtask/src/main.rs` — add a row to add a step.
 
 `cargo xtask clean` (`xtask/src/clean.rs`) frees disk space by deleting disposable build output: `<profile>/incremental`, `<profile>/bundle`, `target/doc`, `target/tmp`, `node_modules/.vite`. It keeps compiled crates, so builds stay incremental. It runs automatically as npm `predev`/`prebuild` (and so before every `tauri dev`/`tauri build`/`npm run e2e`) and as the first step of `cargo xtask ci`. Never make it delete `ui/dist`: `src-tauri` cannot compile without it. Full wipe: `npm run clean:all` (= `cargo clean`).
 
-`NOTEBOOK_DATA_DIR` relocates every data folder (notebooks, settings, logs, backups) and disables single-instance/window-state; e2e uses it so real user data is never touched.
+Default data locations: notebooks `Documents\Notebook\*.note`, backups `Documents\Notebook\Backups\`, settings `%APPDATA%\Notebook\settings.json`, logs `%LOCALAPPDATA%\Notebook\logs\`, crash journal `%LOCALAPPDATA%\Notebook\recovery\`. `NOTEBOOK_DATA_DIR` relocates every data folder (notebooks, settings, logs, backups) and disables single-instance/window-state; e2e uses it so real user data is never touched.
 
 ## Lints and style (enforced)
 

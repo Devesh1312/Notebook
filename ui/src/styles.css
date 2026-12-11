@@ -245,6 +245,17 @@ button {
   cursor: default;
 }
 
+.ribbon-field {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+
+.ribbon-number {
+  width: 64px;
+}
+
 .ribbon-select {
   height: 28px;
   border: 1px solid var(--pane-border);
@@ -324,6 +335,37 @@ button {
 
 .swatch-wrap {
   position: relative;
+}
+
+/* Insert → Table size grid (shares the .swatches popup frame) */
+.table-picker {
+  --table-cell: 16px;
+}
+
+.table-picker-label {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.table-grid {
+  display: grid;
+  gap: 3px;
+  outline-offset: 3px;
+}
+
+.table-grid-cell {
+  width: var(--table-cell);
+  height: var(--table-cell);
+  padding: 0;
+  border: 1px solid var(--pane-border);
+  border-radius: 2px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.table-grid-cell.on {
+  background: var(--accent-soft);
+  border-color: var(--accent-strong);
 }
 
 .swatches {
@@ -1021,6 +1063,36 @@ mark {
   cursor: ew-resize;
 }
 
+.note-container-delete {
+  position: absolute;
+  top: -9px;
+  right: -9px;
+  z-index: 1;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--pane-border);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.note-container:hover .note-container-delete,
+.note-container:focus-within .note-container-delete {
+  display: flex;
+}
+
+.note-container-delete:hover,
+.note-container-delete:focus-visible {
+  background: var(--danger);
+  border-color: transparent;
+  color: #fff;
+}
+
 .note-container:hover .note-container-bar,
 .note-container:focus-within .note-container-bar {
   opacity: 1;
@@ -1057,7 +1129,7 @@ mark {
 .note-text {
   outline: none;
   font-family: Calibri, "Segoe UI", system-ui, sans-serif;
-  font-size: 11pt;
+  font-size: 16pt; /* = DEFAULT_FONT_SIZE_PT (lib/typingFont.ts) */
   line-height: 1.45;
   min-height: 1.4em;
   white-space: pre-wrap;
@@ -1077,19 +1149,19 @@ mark {
 }
 
 .note-text h1 {
-  font-size: 20pt;
+  font-size: 28pt;
   font-weight: 400;
   color: var(--accent-strong);
 }
 
 .note-text h2 {
-  font-size: 16pt;
+  font-size: 22pt;
   font-weight: 400;
   color: var(--accent-strong);
 }
 
 .note-text h3 {
-  font-size: 13pt;
+  font-size: 18pt;
   font-weight: 600;
 }
 
@@ -1111,7 +1183,7 @@ mark {
   border-radius: 4px;
   padding: 8px 10px;
   font-family: Consolas, "Courier New", monospace;
-  font-size: 10pt;
+  font-size: 14pt;
 }
 
 .note-text code {
@@ -1233,16 +1305,28 @@ mark {
   outline: 2px solid var(--accent);
 }
 
+.note-image:hover img {
+  outline: 1px solid var(--container-bar);
+}
+
+/* Resize handle: bottom-right corner, shown on hover or when the image is selected. */
 .note-image-handle {
   position: absolute;
-  right: -5px;
-  bottom: -5px;
-  width: 12px;
-  height: 12px;
+  right: -6px;
+  bottom: -6px;
+  display: none;
+  width: 14px;
+  height: 14px;
   background: var(--accent);
   border: 2px solid var(--page-bg);
-  border-radius: 2px;
+  border-radius: 3px;
   cursor: nwse-resize;
+  touch-action: none;
+}
+
+.note-image:hover .note-image-handle,
+.note-image.is-selected .note-image-handle {
+  display: block;
 }
 
 .note-image-missing {
@@ -1634,6 +1718,8 @@ button.danger,
   .find-bar,
   .banner,
   .exit-full,
+  .note-container-delete,
+  .note-image-handle,
   .note-container-bar,
   .save-badge,
   .page-hint {

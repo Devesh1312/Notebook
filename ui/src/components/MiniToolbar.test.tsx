@@ -8,6 +8,7 @@ import { Color, FontFamily, FontSize, TextStyle } from "@tiptap/extension-text-s
 import StarterKit from "@tiptap/starter-kit";
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { getTypingFont } from "../editor/fonts";
 import { MiniToolbar } from "./MiniToolbar";
 
 beforeAll(() => {
@@ -70,7 +71,7 @@ describe("MiniToolbar (UI-09)", () => {
     fireEvent.click(within(bar).getByTitle("Bold"));
     expect(ed.isActive("bold")).toBe(true);
     fireEvent.click(within(bar).getByTitle("Grow font"));
-    expect(ed.getAttributes("textStyle")["fontSize"]).toBe("12pt");
+    expect(ed.getAttributes("textStyle")["fontSize"]).toBe("18pt"); // up from the 16pt default
     fireEvent.click(within(bar).getByTitle("Justify"));
     expect(ed.isActive({ textAlign: "justify" })).toBe(true);
 
@@ -101,5 +102,17 @@ describe("MiniToolbar (UI-09)", () => {
     await mouseSelect(ed, 3, 9);
     fireEvent.keyDown(ed.view.dom, { key: "b", ctrlKey: true });
     expect(screen.getByRole("toolbar", { name: "Formatting" })).toBeTruthy();
+  });
+
+  it("remembers a picked font and size as the typing font, so it does not revert", async () => {
+    localStorage.clear();
+    const ed = setup();
+    const bar = await mouseSelect(ed, 3, 9);
+    fireEvent.change(within(bar).getByRole("combobox", { name: "Font size" }), { target: { value: "20" } });
+    fireEvent.change(within(bar).getByRole("combobox", { name: "Font" }), { target: { value: "Georgia" } });
+    expect(getTypingFont()).toEqual({ family: "Georgia", size: "20" });
+    expect(JSON.parse(localStorage.getItem("notebook.typingFont") ?? "{}")).toEqual({ family: "Georgia", size: "20" });
+    fireEvent.change(within(bar).getByRole("combobox", { name: "Font size" }), { target: { value: "" } });
+    expect(getTypingFont()).toEqual({ family: "Georgia", size: "" });
   });
 });
