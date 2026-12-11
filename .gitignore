@@ -4,3 +4,4 @@ node_modules/
 *.pre-v*.note
 /.tools
 /e2e/.run
+.grepai/

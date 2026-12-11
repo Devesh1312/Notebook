@@ -4,8 +4,12 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "predev": "cargo xtask clean",
     "dev": "vite",
+    "prebuild": "cargo xtask clean",
     "build": "tsc --noEmit -p ui && vite build",
+    "clean": "cargo xtask clean",
+    "clean:all": "cargo clean",
     "typecheck": "tsc --noEmit -p ui",
     "test": "vitest run --root ui",
     "tauri": "tauri",

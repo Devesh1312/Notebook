@@ -1,5 +1,9 @@
 //! `cargo xtask ci` — the regression gate. Every step must pass before a feature lands.
 //! Steps are data (open/closed): add a step by adding a row, not by editing control flow.
+//!
+//! `cargo xtask clean` — frees disk space before a build (see `clean.rs`).
+
+mod clean;
 
 use std::process::{Command, ExitCode};
 use std::time::Instant;
@@ -57,8 +61,23 @@ fn e2e_drivers_present() -> bool {
     tauri_driver.is_some_and(|p| p.is_file()) && edge.is_file()
 }
 
+/// Free disk space. Never fails the caller: a locked file is a warning, not an error.
+fn run_clean() {
+    let root = clean::repo_root();
+    let report = clean::clean(&root, &clean::target_dir(&root));
+    for (dir, bytes) in &report.removed {
+        let shown = dir.strip_prefix(&root).unwrap_or(dir);
+        eprintln!("   removed  {} ({})", shown.display(), clean::human(*bytes));
+    }
+    for (dir, err) in &report.failed {
+        eprintln!("⚠  could not remove {}: {err}", dir.display());
+    }
+    eprintln!("✔  {:<8} freed {}", "clean", clean::human(report.freed_bytes()));
+}
+
 fn run(steps: &[Step]) -> ExitCode {
     let started = Instant::now();
+    run_clean();
     for step in steps {
         if step.optional && !tool_installed(step) {
             eprintln!("⚠  {:<8} skipped (tool not installed: cargo install cargo-{})", step.name, step.name);
@@ -85,8 +104,12 @@ fn run(steps: &[Step]) -> ExitCode {
 fn main() -> ExitCode {
     match std::env::args().nth(1).as_deref() {
         Some("ci") => run(CI),
+        Some("clean") => {
+            run_clean();
+            ExitCode::SUCCESS
+        }
         _ => {
-            eprintln!("usage: cargo xtask ci");
+            eprintln!("usage: cargo xtask ci | cargo xtask clean");
             ExitCode::FAILURE
         }
     }
